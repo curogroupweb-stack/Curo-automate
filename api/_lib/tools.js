@@ -3,6 +3,7 @@
 const google = require('./google');
 const { db, enc } = require('./db');
 const { sendEmail } = require('./mailer');
+const { tierOf, siteGroups, siteQuery } = require('./official_sources');
 
 const CATALOG = {
   gmail_search: {
@@ -60,8 +61,8 @@ const CATALOG = {
   web_search: {
     needs: null,
     label: 'Buscar en internet',
-    description: 'Busca en internet. Con news=true busca NOTICIAS recientes (Google Noticias: título, medio, fecha y enlace; normalmente basta con eso para resumir). Con news=false busca páginas web en general. Usa consultas cortas (3-6 palabras), en el idioma del tema.',
-    parameters: { type: 'object', properties: { query: { type: 'string' }, news: { type: 'boolean' } }, required: ['query'] }
+    description: 'Busca en internet. Con news=true busca NOTICIAS recientes (Google Noticias: título, medio, fecha y enlace; normalmente basta con eso para resumir). Con news=false busca páginas web en general. Con official=true busca SOLO en webs oficiales de calidad (universidades, centros de investigación, revistas científicas, organismos como OCDE o UNESCO y webs oficiales de laboratorios de IA) y devuelve cada resultado con su nivel: 1 = universidad/organismo/ciencia, 2 = web oficial de empresa. Prefiere siempre nivel 1. Usa consultas cortas (3-6 palabras), en el idioma del tema.',
+    parameters: { type: 'object', properties: { query: { type: 'string' }, news: { type: 'boolean' }, official: { type: 'boolean' } }, required: ['query'] }
   },
   curo_stats: {
     needs: 'admin',
@@ -194,6 +195,24 @@ async function ddgLite(query) {
     out.push({ title: htmlToText(m[2]), url });
   }
   return out;
+}
+
+// Búsqueda restringida a fuentes oficiales: se lanzan varias consultas "site:" en paralelo,
+// se descarta todo resultado cuyo dominio no esté en la lista y se ordena por nivel y fecha.
+async function officialSearch(query) {
+  query = String(query || '').slice(0, 150);
+  const batches = await Promise.all(siteGroups().map(g => bingWeb(siteQuery(query, g)).catch(() => [])));
+  const seen = new Set(); const out = [];
+  for (const x of batches.flat()) {
+    const tier = tierOf(x.url);
+    if (!tier || seen.has(x.url)) continue;
+    seen.add(x.url);
+    const d = new Date(x.date);
+    out.push({ title: x.title, url: x.url, tier, source: x.source, date: x.date && !isNaN(d) ? d.toISOString().slice(0, 10) : undefined, snippet: x.snippet });
+  }
+  out.sort((a, b) => a.tier - b.tier || String(b.date || '').localeCompare(String(a.date || '')));
+  if (!out.length) return { error: 'No hay resultados en fuentes oficiales para esa consulta. Prueba con otra consulta más corta o en otro idioma. No inventes enlaces.' };
+  return out.slice(0, 8);
 }
 
 async function webSearch(query, news) {
@@ -471,7 +490,7 @@ async function execute(name, args, ctx) {
       if (!ctx.brand) return { error: 'Solo la cuenta administradora de CURO puede consultar los datos de la plataforma.' };
       return curoStats(args.days);
     }
-    case 'web_search': return webSearch(args.query, !!args.news);
+    case 'web_search': return args.official ? officialSearch(args.query) : webSearch(args.query, !!args.news);
     case 'fetch_url': return fetchUrl(args.url);
     case 'library_overview': return libraryOverview(ctx.userId);
     case 'library_collection_items': return libraryCollectionItems(ctx.userId, args.collection_id);
