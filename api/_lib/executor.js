@@ -118,10 +118,10 @@ async function run({ automation, userId, source = 'manual', event = {}, inputs =
       // como texto normal y lo enviamos nosotros. Así evitamos que un texto largo rompa la llamada a la herramienta.
       const selfReport = planSends && !sentAlready && ['schedule', 'manual'].includes(automation.trigger_type) && connections.email;
       if (selfReport && (turn >= MAX_TURNS - 3 || searchesDone)) {
-        messages.push({ role: 'user', content: 'Ya tienes información suficiente. No uses más herramientas. Escribe ahora el correo completo, listo para enviar, como respuesta normal. La primera línea debe ser "Asunto: ..." y a continuación el cuerpo del correo en texto limpio (sin Markdown). Si son noticias o artículos: un bloque por cada una (título, 2-3 líneas de resumen y, como última línea del bloque, solo el enlace completo https://… tomado de los resultados).' });
+        messages.push({ role: 'user', content: 'Ya tienes información suficiente. No uses más herramientas. Escribe ahora el correo completo, listo para enviar, como respuesta normal. La primera línea debe ser "Asunto: ..." y a continuación el cuerpo del correo en texto limpio (sin Markdown). Si son noticias o artículos: un bloque por cada una (título, 2-3 líneas de resumen y, como última línea del bloque, solo el enlace completo https://… tomado de los resultados). Si la automatización pide una plantilla o una sección PUBLICACIONES PARA REDES, respétalas exactamente.' });
         let text = '';
         try {
-          const res = await chat({ system, messages: compact(messages), tools: defs, toolChoice: 'none', maxTokens: 2500, deadline });
+          const res = await chat({ system, messages: compact(messages), tools: defs, toolChoice: 'none', maxTokens: 3500, deadline });
           usage.input += res.usage.input; usage.output += res.usage.output; usage.turns++;
           text = String(res.text || '').trim();
         } catch (e) { console.error('[curo-automate] redacción con historial falló:', e.message); }
@@ -156,7 +156,7 @@ async function run({ automation, userId, source = 'manual', event = {}, inputs =
         ctx.forced = true;
         messages.push({ role: 'user', content: 'Ya tienes información suficiente. No busques más: redacta ahora el correo completo con lo que has encontrado y envíalo con gmail_send. Después llama a finish.' });
       }
-      const res = await chat({ system, messages: compact(messages), tools: defs, maxTokens: 1600, deadline });
+      const res = await chat({ system, messages: compact(messages), tools: defs, maxTokens: 3000, deadline });
       usage.input += res.usage.input; usage.output += res.usage.output; usage.turns++;
 
       if (!res.tool_calls.length) {

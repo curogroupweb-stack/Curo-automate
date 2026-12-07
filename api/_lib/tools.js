@@ -558,6 +558,8 @@ async function execute(name, args, ctx) {
         await require('./notify').approvalPending(ctx, args);
         return { status: 'pendiente_de_aprobacion', note: 'El correo se ha guardado como borrador. El usuario lo revisará y lo enviará desde Aprobaciones. No lo vuelvas a crear.' };
       }
+      // Propuestas para redes en un correo para el propio usuario: se añaden los botones "Publicar en …".
+      if (toSelf) args = { ...args, body: require('./social').addSocialButtons(args.body) };
       const sent = await sendEmail(ctx.userId, args, { brand: ctx.brand });
       return { status: toSelf ? 'enviado_al_usuario' : 'enviado', ...sent };
     }

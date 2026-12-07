@@ -13,6 +13,8 @@ function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } cat
 function linkify(htmlEscaped) {
   return htmlEscaped.replace(/(https?:\/\/[^\s<)]+[^\s<).,;:!?])/g, (m, u) => {
     const url = u.replace(/&amp;/g, '&');
+    const share = /x\.com\/intent\/post/.test(url) ? 'Publicar en X' : /linkedin\.com\/feed\/\?shareActive/.test(url) ? 'Publicar en LinkedIn' : /facebook\.com\/sharer/.test(url) ? 'Compartir en Facebook' : '';
+    if (share) return `<a href="${u}" style="display:inline-block;margin:6px 0;padding:10px 18px;background:${C.teal};color:#ffffff;font-weight:bold;text-decoration:none;border-radius:8px">${share} →</a>`;
     return `<a href="${u}" style="color:${C.blue};font-weight:bold;text-decoration:underline">Leer en ${esc(host(url))} →</a>`;
   });
 }
@@ -24,7 +26,7 @@ const decodeAmp = u => u.replace(/&amp;/g, '&');
 async function fetchMeta(url) {
   try {
     const h = host(url);
-    if (/(^|\.)news\.google\.com$/.test(h)) return null; // los enlaces de Google Noticias no exponen la portada
+    if (/(^|\.)news\.google\.com$/.test(h) || /^(x\.com|linkedin\.com|facebook\.com)$/.test(h)) return null; // los enlaces de Google Noticias no exponen la portada
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4500);
     const r = await fetch(url, { signal: ctl.signal, redirect: 'follow', headers: { 'user-agent': 'Mozilla/5.0 (compatible; CuroBot/1.0; +https://curogroup.net)', accept: 'text/html' } });
     const html = (await r.text()).slice(0, 250000); clearTimeout(t);
@@ -51,7 +53,8 @@ function textToHtml(text, meta = {}) {
   const out = [];
   for (const block of String(text || '').replace(/\r/g, '').split(/\n\s*\n/)) {
     const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
-    const firstUrl = ((block.match(URL_RE) || []).map(decodeAmp)).find(u => meta[u]);
+    const isShare = /x\.com\/intent\/post|shareActive=true|facebook\.com\/sharer/.test(block);
+    const firstUrl = isShare ? null : ((block.match(URL_RE) || []).map(decodeAmp)).find(u => meta[u]);
     if (firstUrl) out.push(`<p style="margin:0 0 10px"><a href="${esc(firstUrl)}"><img src="${esc(meta[firstUrl].image)}" width="528" alt="" style="display:block;width:100%;max-width:528px;height:auto;border:0;border-radius:10px"></a></p>`);
     // Agrupa líneas consecutivas: texto normal -> párrafo; viñetas/números -> lista.
     let run = [], runIsList = null;
