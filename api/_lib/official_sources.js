@@ -24,6 +24,31 @@ const TIER2 = [
   'deepseek.com', 'alibabacloud.com', 'baidu.com', 'tencent.com', 'github.blog'
 ];
 
+// Canales RSS oficiales (comprobados el 7 dic 2026 desde los servidores de Vercel).
+// general: true = el canal publica de todo; solo se usan sus noticias que hablan de IA.
+// Dan enlace DIRECTO a la noticia, fecha y resumen, sin depender de buscadores.
+const FEEDS = [
+  { name: 'MIT News (IA)', url: 'https://news.mit.edu/rss/topic/artificial-intelligence2' },
+  { name: 'Harvard Gazette', general: true, url: 'https://news.harvard.edu/gazette/feed/' },
+  { name: 'UC Berkeley News', general: true, url: 'https://news.berkeley.edu/feed/' },
+  { name: 'Berkeley AI Research', url: 'https://bair.berkeley.edu/blog/feed.xml' },
+  { name: 'Universidad de Cambridge', general: true, url: 'https://www.cam.ac.uk/news/feed' },
+  { name: 'CSIC', general: true, url: 'https://www.csic.es/es/rss.xml' },
+  { name: 'Nature (aprendizaje automático)', general: true, url: 'https://www.nature.com/subjects/machine-learning.rss' },
+  { name: 'NIST', general: true, url: 'https://www.nist.gov/news-events/news/rss.xml' },
+  { name: 'Comisión Europea (estrategia digital)', general: true, url: 'https://digital-strategy.ec.europa.eu/en/rss.xml' },
+  { name: 'OpenAI', url: 'https://openai.com/news/rss.xml' },
+  { name: 'Google (IA)', url: 'https://blog.google/technology/ai/rss/' },
+  { name: 'Google DeepMind', url: 'https://deepmind.google/blog/rss.xml' },
+  { name: 'Google Research', url: 'https://research.google/blog/rss/' },
+  { name: 'NVIDIA', url: 'https://blogs.nvidia.com/feed/' },
+  { name: 'AWS Machine Learning', url: 'https://aws.amazon.com/blogs/machine-learning/feed/' },
+  { name: 'Apple Machine Learning', url: 'https://machinelearning.apple.com/rss.xml' },
+  { name: 'Hugging Face', url: 'https://huggingface.co/blog/feed.xml' }
+];
+// Dominios de España y Latinoamérica: se buscan también en la edición en español de Google Noticias.
+const HISPANIC = TIER1.filter(d => /\.(es|cat|mx|cl|ar|br|co|pe)$/.test(d) || ['cepal.org', 'iadb.org', 'unesco.org', 'oecd.org'].includes(d));
+
 function host(url) {
   try { return new URL(url).hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; }
 }
@@ -49,4 +74,4 @@ function siteQuery(query, domains) {
   return `${query} (${domains.map(d => 'site:' + d).join(' OR ')})`;
 }
 
-module.exports = { TIER1, TIER2, tierOf, siteGroups, siteQuery, host };
+module.exports = { TIER1, TIER2, FEEDS, HISPANIC, tierOf, siteGroups, siteQuery, host };

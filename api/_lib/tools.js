@@ -3,7 +3,7 @@
 const google = require('./google');
 const { db, enc } = require('./db');
 const { sendEmail } = require('./mailer');
-const { tierOf, siteGroups, siteQuery } = require('./official_sources');
+const { tierOf, siteGroups, siteQuery, FEEDS, HISPANIC } = require('./official_sources');
 
 const CATALOG = {
   gmail_search: {
@@ -197,22 +197,102 @@ async function ddgLite(query) {
   return out;
 }
 
-// Búsqueda restringida a fuentes oficiales: se lanzan varias consultas "site:" en paralelo,
-// se descarta todo resultado cuyo dominio no esté en la lista y se ordena por nivel y fecha.
-async function officialSearch(query) {
-  query = String(query || '').slice(0, 150);
-  const batches = await Promise.all(siteGroups().map(g => bingWeb(siteQuery(query, g)).catch(() => [])));
-  const seen = new Set(); const out = [];
-  for (const x of batches.flat()) {
-    const tier = tierOf(x.url);
-    if (!tier || seen.has(x.url)) continue;
-    seen.add(x.url);
-    const d = new Date(x.date);
-    out.push({ title: x.title, url: x.url, tier, source: x.source, date: x.date && !isNaN(d) ? d.toISOString().slice(0, 10) : undefined, snippet: x.snippet });
+// Búsqueda restringida a fuentes oficiales.
+// IMPORTANTE (7 dic 2026): Bing ignora el operador "site:" en su RSS y devuelve páginas cualquiera
+// (Wikipedia, deportes...), por eso esta búsqueda no encontraba nada. Ahora se combinan tres vías:
+//   1) los canales RSS oficiales de universidades, organismos y laboratorios (enlace directo y fecha);
+//   2) Google Noticias con "site:" (sí respeta el operador), en inglés y en español;
+//   3) Bing como último recurso.
+// Todo resultado se filtra por la lista de dominios oficiales y se ordena por nivel y fecha.
+const MONTHS = 'enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|january|february|march|april|may|june|july|august|september|october|november|december';
+const STOP = new Set(('de del la las el los y o en para por con sobre un una que al a e the of and or in on for to with at from by an as is are new news noticias noticia novedades ' +
+  'reciente recientes ultimas últimas latest recent semana week today hoy publicacion publicación anuncio announcement universidad university universidades ' +
+  'research investigacion investigación oficial official inteligencia artificial ia ai').split(' '));
+function cleanQuery(q) {
+  return String(q || '').replace(new RegExp(`\\b(${MONTHS})\\b`, 'gi'), ' ').replace(/\b(19|20)\d{2}\b/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+}
+function terms(q) {
+  return cleanQuery(q).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9.+-]+/).filter(w => w.length > 1 && !STOP.has(w));
+}
+const AI_WORDS = /\b(ai|ia|inteligencia artificial|artificial intelligence|machine learning|aprendizaje automatico|deep learning|llm|chatgpt|gemini|claude|chatbot|neural|redes neuronales|algoritm\w*|generativ\w*|robot\w*|automatizacion|automation|modelo de lenguaje|language model)\b/;
+function plain(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+function isoDate(d) { const x = new Date(d); return d && !isNaN(x) ? x.toISOString().slice(0, 10) : undefined; }
+
+// Lee RSS y Atom.
+function feedItems(xml, max = 40) {
+  const blocks = String(xml).match(/<item[\s>][\s\S]*?<\/item>|<entry[\s>][\s\S]*?<\/entry>/g) || [];
+  const out = [];
+  for (const it of blocks.slice(0, max)) {
+    const tag = n => decodeEntities((it.match(new RegExp(`<${n}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${n}>`)) || [])[1] || '').trim();
+    let url = tag('link');
+    if (!/^https?:/.test(url)) url = decodeEntities((it.match(/<link[^>]*href="([^"]+)"/) || [])[1] || '');
+    const date = tag('pubDate') || tag('published') || tag('updated') || tag('dc:date');
+    const snippet = htmlToText(decodeEntities(tag('description') || tag('summary') || tag('content'))).slice(0, 300);
+    out.push({ title: htmlToText(tag('title')), url, date, snippet: snippet || undefined });
   }
-  out.sort((a, b) => a.tier - b.tier || String(b.date || '').localeCompare(String(a.date || '')));
-  if (!out.length) return { error: 'No hay resultados en fuentes oficiales para esa consulta. Prueba con otra consulta más corta o en otro idioma. No inventes enlaces.' };
-  return out.slice(0, 8);
+  return out.filter(x => x.title && /^https?:\/\//.test(x.url));
+}
+
+async function officialFeeds(query, days = 10) {
+  const cutoff = Date.now() - days * 864e5;
+  const lists = await Promise.all(FEEDS.map(f => getText(f.url, 8000).then(x => feedItems(x).map(i => ({ ...i, source: f.name, general: !!f.general }))).catch(() => [])));
+  const recent = lists.flat()
+    .filter(i => tierOf(i.url) && !isNaN(new Date(i.date)) && new Date(i.date).getTime() >= cutoff)
+    .filter(i => !i.general || AI_WORDS.test(plain(i.title + ' ' + (i.snippet || ''))))
+    .sort((a, b) => new Date(b.date) - new Date(a.date));
+  const t = terms(query);
+  if (!t.length) return recent;
+  const scored = recent.map(i => ({ i, s: t.filter(w => plain(i.title + ' ' + (i.snippet || '')).includes(w)).length })).filter(x => x.s > 0);
+  // Si ninguna noticia coincide con las palabras buscadas, se devuelven igual las más recientes de fuentes oficiales.
+  return scored.length ? scored.sort((a, b) => b.s - a.s).map(x => x.i) : recent;
+}
+
+// Google Noticias: el enlace es de Google, pero <source url> indica el sitio oficial que publicó.
+async function googleNewsSites(query, domains, lang) {
+  const ed = lang === 'es' ? 'hl=es-419&gl=US&ceid=US:es-419' : 'hl=en-US&gl=US&ceid=US:en';
+  const q = `${query || 'artificial intelligence'} (${domains.map(d => 'site:' + d).join(' OR ')}) when:7d`;
+  const xml = await getText(`https://news.google.com/rss/search?q=${encodeURIComponent(q)}&${ed}`);
+  const blocks = String(xml).match(/<item>[\s\S]*?<\/item>/g) || [];
+  return blocks.slice(0, 10).map(it => {
+    const src = (it.match(/<source url="([^"]+)"[^>]*>([\s\S]*?)<\/source>/) || []);
+    const tag = n => decodeEntities((it.match(new RegExp(`<${n}[^>]*>([\\s\\S]*?)<\\/${n}>`)) || [])[1] || '').trim();
+    const title = htmlToText(tag('title')).replace(/\s+-\s+[^-]+$/, '');
+    return { title, url: tag('link'), site: src[1], source: htmlToText(src[2] || ''), date: tag('pubDate'), via: 'google_news' };
+  }).filter(x => x.title && x.url && x.site && tierOf(x.site));
+}
+
+async function officialSearch(query) {
+  const q = cleanQuery(query);
+  const groups = siteGroups(10);
+  const gnQuery = q || 'artificial intelligence';
+  const tasks = [
+    officialFeeds(q),
+    ...groups.map(g => googleNewsSites(gnQuery, g, 'en').catch(() => [])),
+    googleNewsSites(q || 'inteligencia artificial', HISPANIC.slice(0, 15), 'es').catch(() => []),
+    googleNewsSites(q || 'inteligencia artificial', HISPANIC.slice(15), 'es').catch(() => [])
+  ];
+  // (Bing ya no se usa aquí: ignora "site:" y solo devolvía páginas antiguas o ajenas.)
+  const oldest = Date.now() - 14 * 864e5;
+  const batches = await Promise.all(tasks.map(p => Promise.resolve(p).catch(() => [])));
+  const seenUrl = new Set(); const seenTitle = new Set(); const out = [];
+  for (const x of batches.flat()) {
+    const tier = tierOf(x.site || x.url);
+    const key = plain(x.title).replace(/[^a-z0-9]/g, '').slice(0, 60);
+    if (!tier || seenUrl.has(x.url) || seenTitle.has(key)) continue;
+    if (!x.date || isNaN(new Date(x.date)) || new Date(x.date).getTime() < oldest) continue;
+    seenUrl.add(x.url); seenTitle.add(key);
+    const r = { title: x.title, url: x.url, tier, source: x.source, date: isoDate(x.date), snippet: x.snippet };
+    if (x.via === 'google_news') { r.sitio_oficial = x.site; r.nota = 'Enlace de Google Noticias: no se puede abrir. Cita como fuente el sitio oficial indicado.'; }
+    out.push(r);
+  }
+  // Orden: nivel (1 antes que 2) y lo más reciente. Hasta 7 con enlace directo y hasta 3 de Google Noticias
+  // (así entran también universidades de España y Latinoamérica que no tienen canal RSS).
+  const byRank = (a, b) => a.tier - b.tier || String(b.date || '').localeCompare(String(a.date || ''));
+  const direct = out.filter(x => !x.nota).sort(byRank), gn = out.filter(x => x.nota).sort(byRank);
+  const pick = [...direct.slice(0, 7), ...gn.slice(0, 3)];
+  for (const x of [...direct.slice(7), ...gn.slice(3)]) if (pick.length < 10) pick.push(x);
+  if (!pick.length) return { error: 'No hay resultados en fuentes oficiales para esa consulta. Prueba con otra consulta más corta (2-4 palabras), sin fechas, o en inglés. No inventes enlaces.' };
+  return pick;
 }
 
 async function webSearch(query, news) {
