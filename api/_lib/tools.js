@@ -261,15 +261,33 @@ async function googleNewsSites(query, domains, lang) {
   }).filter(x => x.title && x.url && x.site && tierOf(x.site));
 }
 
-async function officialSearch(query) {
+// Consultas sobre herramientas o empresas de IA: ahí la fuente primaria es la web oficial de la empresa (nivel 2).
+const TOOL_WORDS = /\b(chatgpt|openai|gpt|sora|claude|anthropic|gemini|bard|notebooklm|google|copilot|microsoft|meta|llama|mistral|midjourney|runway|elevenlabs|adobe|firefly|perplexity|grok|xai|deepseek|qwen|canva|notion|figma|nvidia|apple|herramienta\w*|tool\w*|lanzamiento\w*|launch\w*|novedad\w*|update\w*|actualizacion\w*|app\w*)\b/;
+
+// Enlaces ya enviados por esta misma automatización en los últimos 14 días: no se repiten.
+async function alreadySent(ctx) {
+  const id = ctx && ctx.automation && ctx.automation.id;
+  if (!id) return new Set();
+  try {
+    const since = new Date(Date.now() - 14 * 864e5).toISOString();
+    const rows = await db.select('automate_runs', `automation_id=eq.${enc(id)}&status=eq.completed&started_at=gte.${enc(since)}&select=result_body&limit=40`);
+    return new Set(rows.flatMap(r => String(r.result_body || '').match(/https?:\/\/[^\s)>\]]+/g) || []).map(u => u.replace(/[.,;]+$/, '')));
+  } catch { return new Set(); }
+}
+
+async function officialSearch(query, ctx) {
   const q = cleanQuery(query);
+  const toolQuery = TOOL_WORDS.test(plain(q));
+  const sentPromise = alreadySent(ctx);
   const groups = siteGroups(10);
-  const gnQuery = q || 'artificial intelligence';
+  // Con varias herramientas (p. ej. "ChatGPT Claude Gemini") Google Noticias exigiría las tres a la vez: se buscan con OR.
+  const words = q.split(' ').filter(Boolean);
+  const gnQuery = !q ? 'artificial intelligence' : (toolQuery && words.length > 1 ? `(${words.join(' OR ')})` : q);
   const tasks = [
     officialFeeds(q),
     ...groups.map(g => googleNewsSites(gnQuery, g, 'en').catch(() => [])),
-    googleNewsSites(q || 'inteligencia artificial', HISPANIC.slice(0, 15), 'es').catch(() => []),
-    googleNewsSites(q || 'inteligencia artificial', HISPANIC.slice(15), 'es').catch(() => [])
+    googleNewsSites(q ? gnQuery : 'inteligencia artificial', HISPANIC.slice(0, 15), 'es').catch(() => []),
+    googleNewsSites(q ? gnQuery : 'inteligencia artificial', HISPANIC.slice(15), 'es').catch(() => [])
   ];
   // (Bing ya no se usa aquí: ignora "site:" y solo devolvía páginas antiguas o ajenas.)
   const oldest = Date.now() - 14 * 864e5;
@@ -287,7 +305,10 @@ async function officialSearch(query) {
   }
   // Orden: nivel (1 antes que 2) y lo más reciente. Hasta 7 con enlace directo y hasta 3 de Google Noticias
   // (así entran también universidades de España y Latinoamérica que no tienen canal RSS).
-  const byRank = (a, b) => a.tier - b.tier || String(b.date || '').localeCompare(String(a.date || ''));
+  const sent = await sentPromise;
+  for (let i = out.length - 1; i >= 0; i--) if (sent.has(out[i].url)) out.splice(i, 1);
+  const tierKey = x => toolQuery ? (x.tier === 2 ? 0 : 1) : x.tier;
+  const byRank = (a, b) => tierKey(a) - tierKey(b) || String(b.date || '').localeCompare(String(a.date || ''));
   const direct = out.filter(x => !x.nota).sort(byRank), gn = out.filter(x => x.nota).sort(byRank);
   const pick = [...direct.slice(0, 7), ...gn.slice(0, 3)];
   for (const x of [...direct.slice(7), ...gn.slice(3)]) if (pick.length < 10) pick.push(x);
@@ -570,7 +591,7 @@ async function execute(name, args, ctx) {
       if (!ctx.brand) return { error: 'Solo la cuenta administradora de CURO puede consultar los datos de la plataforma.' };
       return curoStats(args.days);
     }
-    case 'web_search': return args.official ? officialSearch(args.query) : webSearch(args.query, !!args.news);
+    case 'web_search': return args.official ? officialSearch(args.query, ctx) : webSearch(args.query, !!args.news);
     case 'fetch_url': return fetchUrl(args.url);
     case 'library_overview': return libraryOverview(ctx.userId);
     case 'library_collection_items': return libraryCollectionItems(ctx.userId, args.collection_id);

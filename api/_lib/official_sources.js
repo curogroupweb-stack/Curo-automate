@@ -21,7 +21,8 @@ const TIER2 = [
   'openai.com', 'anthropic.com', 'deepmind.google', 'blog.google', 'research.google', 'ai.google', 'ai.meta.com', 'about.fb.com',
   'microsoft.com', 'aws.amazon.com', 'aboutamazon.com', 'amazon.science', 'nvidia.com', 'apple.com', 'ibm.com', 'mistral.ai',
   'huggingface.co', 'cohere.com', 'stability.ai', 'x.ai', 'perplexity.ai', 'runwayml.com', 'elevenlabs.io', 'adobe.com',
-  'deepseek.com', 'alibabacloud.com', 'baidu.com', 'tencent.com', 'github.blog'
+  'deepseek.com', 'alibabacloud.com', 'baidu.com', 'tencent.com', 'github.blog',
+  'claude.com', 'ai.google.dev', 'midjourney.com', 'canva.com', 'notion.com', 'figma.com'
 ];
 
 // Canales RSS oficiales (comprobados el 7 dic 2026 desde los servidores de Vercel).
