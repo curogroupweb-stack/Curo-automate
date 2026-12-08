@@ -37,7 +37,7 @@ html{scroll-behavior:smooth}.topnav a{color:#344054;text-decoration:none;font-we
 .toast.warn{background:#9a3412}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce) and (max-width:0px){.spin{animation-duration:2.4s}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
 .field{display:block;text-align:left;font-weight:700;font-size:14px;margin:12px 0 0;color:#0d1426}
 .field input,.field textarea,.plannerStep input{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:11px 12px;border:1px solid #dbe2ef;border-radius:10px;font:inherit;font-weight:500;background:#fff;color:#0d1426}
 .field textarea{resize:vertical;line-height:1.5}
@@ -230,7 +230,7 @@ a.brandLink{text-decoration:none;color:inherit}.topnav a.backCuro{display:inline
 .wJump{animation:wJump .7s ease-out both}
 @keyframes wIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes wJump{0%{opacity:0;transform:scale(.85)}60%{opacity:1;transform:translateY(-12px) scale(1.03)}100%{transform:none}}
-@media (prefers-reduced-motion:reduce) and (max-width:0px){.wBig,.wBubble,.wGo,.wJump{animation:none}}
+@media (prefers-reduced-motion:reduce){.wBig,.wBubble,.wGo,.wJump{animation:none}}
 .wChat{display:flex;flex-direction:column;gap:14px;max-width:620px;margin:0 auto;width:100%}
 .wChat textarea{width:100%;box-sizing:border-box;font:inherit;padding:12px 14px;border:1px solid #d9deea;border-radius:14px;resize:vertical}
 .wChat .agMsg{font-size:17px}
@@ -253,7 +253,7 @@ a.brandLink{text-decoration:none;color:inherit}.topnav a.backCuro{display:inline
 .agHead .agAvatar.talking+div b::after,.agBotRow .agAvatar.talking~.agMsg::before{content:"";display:inline-block;width:18px;height:12px;margin-left:8px;vertical-align:middle;background:linear-gradient(#7c3aed,#7c3aed) 0 50%/3px 40% no-repeat,linear-gradient(#7c3aed,#7c3aed) 5px 50%/3px 90% no-repeat,linear-gradient(#7c3aed,#7c3aed) 10px 50%/3px 60% no-repeat,linear-gradient(#7c3aed,#7c3aed) 15px 50%/3px 30% no-repeat;animation:talkWave .5s steps(2) infinite}
 .agBotRow .agAvatar.talking~.agMsg::before{float:right;margin:4px 0 0 8px}
 @keyframes talkWave{50%{background-size:3px 80%,3px 40%,3px 90%,3px 60%}}
-@media (prefers-reduced-motion:reduce) and (max-width:0px){.agAvatar.talking,.wBig.talking,.agAvatar.pop,.wBig.pop{animation:none}}
+@media (prefers-reduced-motion:reduce){.agAvatar.talking,.wBig.talking,.agAvatar.pop,.wBig.pop{animation:none}}
 /* Agentes sin fondo: la figura queda suelta sobre la página (lista para animarla después) */
 .agCardPic{background:linear-gradient(180deg,#fbf3e6,#fff)}
 .agCardPic img{object-fit:contain;padding:10px 0 0}
@@ -312,7 +312,7 @@ video.wBig{height:auto}
 @keyframes faceHi{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
 @keyframes faceWin{0%{transform:scale(.9);opacity:.3}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1);opacity:.8}}
 @keyframes faceZz{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
-@media (prefers-reduced-motion:reduce) and (max-width:0px){.agFace,.agFace::after,.agFace::before{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.agFace,.agFace::after,.agFace::before{animation:none!important}}
 .lookGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:8px}
 .lookCard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border:2px solid #e1e7f0;border-radius:16px;background:#fff;cursor:pointer;font:inherit;text-align:center}
 .lookCard.sel{border-color:#7c3aed;box-shadow:0 0 0 3px #7c3aed22}
