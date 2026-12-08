@@ -980,7 +980,7 @@ const PERSONA_VIDEOS = {
   pyme: ['saluda', 'celebra', 'ups', 'duerme'], emprendedor: ['saluda', 'ups', 'duerme']
 };
 // Con «reducir movimiento» activado en el dispositivo se muestra siempre el retrato fijo.
-const reduceMotion = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+const reduceMotion = (() => { try { return false; } catch (e) { return false; } })();
 const personaVid = (k, pose) => {
   if (reduceMotion) return null;
   // El saludo es siempre lo primero que se ve: sin vídeo de «saluda» se muestra el retrato, nunca otra pose.
