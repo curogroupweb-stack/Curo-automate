@@ -430,3 +430,43 @@ img.agVid.profilePic{width:100%;max-width:120px;height:auto}
 .badge,.badge.ok,.modeTag,.modeCard.auto .modeTag{color:#0b1426!important}
 .starterCard span{color:#0b1426!important}
 .eyebrow{color:#06566f!important}.eyebrow.light{color:#8fdcf5!important}
+
+/* ===== Portada con animaciones estilo Soluciones IA (dic 2026) ===== */
+.hero{position:relative;overflow:hidden;isolation:isolate}
+.hero .heroNet{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.hero>*:not(.heroNet){position:relative;z-index:1}
+.hero h1{font-size:clamp(30px,4.3vw,52px)!important;line-height:1.08!important;max-width:820px!important}
+.hero>p{font-size:18px}
+.autoSim{background:#fff;border:1px solid #e1e7f0;border-radius:24px;padding:24px;box-shadow:0 16px 50px #1c2b4d10}
+.autoSim .tkGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:0 0 20px}
+.autoSim .tk{font:inherit;text-align:left;cursor:pointer;background:#fff;border:1.5px solid #d6e7ee;border-radius:20px;padding:10px 10px 16px;display:flex;flex-direction:column;gap:4px;transition:transform .25s,box-shadow .25s,border-color .25s;color:#0d1426}
+.autoSim .tk:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(10,60,80,.12);border-color:#8fd2ee}
+.autoSim .tk[aria-pressed=true]{border-color:transparent;box-shadow:0 0 0 2px #1ab3d4,0 18px 38px rgba(10,80,110,.18)}
+.autoSim .tkScene{position:relative;display:block;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:#03090c;margin-bottom:8px}
+.autoSim canvas,.agentLinkScene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.autoSim .tk b{font-size:16px;line-height:1.25;padding:0 6px}
+.autoSim .tkTxt{font-size:13.5px;color:#667085;padding:0 6px;line-height:1.45}
+.autoSim .pasoScene{position:relative;aspect-ratio:16/5.6;border-radius:20px;overflow:hidden;background:#03090c}
+.autoSim .pasoTit{position:absolute;left:18px;top:14px;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#bfe9f5;background:rgba(10,40,55,.55);border:1px solid rgba(120,220,235,.25);padding:5px 12px;border-radius:999px}
+.autoSim .pasoGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:14px}
+.autoSim .paso{background:#f5fafc;border:1.5px solid #dbeaf0;border-radius:18px;padding:18px 18px 20px;transition:border-color .35s,box-shadow .35s,background .35s,transform .35s;opacity:0;transform:translateY(10px);animation:autoSimIn .55s forwards}
+.autoSim .paso.on{background:#fff;border-color:#1ab3d4;box-shadow:0 12px 28px rgba(10,80,110,.14);transform:translateY(-2px)}
+.autoSim .paso .pn{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.autoSim .paso .pn i{font-style:normal;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:900;font-size:14px;color:#fff;background:linear-gradient(135deg,#1ab3d4,#2588ef,#7b3ff2)}
+.autoSim .paso small{font-weight:900;letter-spacing:.08em;font-size:11.5px;color:#06566f}
+.autoSim .paso b{display:block;font-size:16.5px;line-height:1.3}
+.autoSim .paso span{display:block;font-size:14px;color:#667085;margin-top:6px;line-height:1.5}
+.simFoot{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-top:18px}
+.simFoot p{margin:0}
+@keyframes autoSimIn{to{opacity:1;transform:none}}
+.agentLink{background:#fff;border:1px solid #e1e7f0;border-radius:24px;padding:24px;box-shadow:0 16px 50px #1c2b4d10}
+.agentLinkScene{position:relative;aspect-ratio:16/5.4;border-radius:20px;overflow:hidden;background:#03090c}
+.agentLinkCols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.agentLinkCols .card{box-shadow:none;background:#f5fafc;border-color:#dbeaf0}
+.agentLinkCols h3{margin:10px 0 8px;font-size:19px}
+.agentLinkCols ul{margin:0;padding-left:18px;color:#475467;line-height:1.65}
+.agentLinkSoon{margin:16px 0 18px;padding:14px 16px;border-radius:14px;background:#e8f5fb;color:#06566f;line-height:1.55}
+.agentLink .heroActions{justify-content:flex-start}
+@media(max-width:900px){.autoSim .tkGrid,.autoSim .pasoGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.autoSim .pasoScene{aspect-ratio:16/8}.agentLinkScene{aspect-ratio:16/8}}
+@media(max-width:560px){.autoSim,.agentLink{padding:14px}.autoSim .tkGrid{gap:10px}.autoSim .tk b{font-size:14px}.autoSim .tkTxt{display:none}.autoSim .pasoGrid,.agentLinkCols{grid-template-columns:1fr}.autoSim .pasoScene{aspect-ratio:4/3}.agentLinkScene{aspect-ratio:4/3}.hero>p{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.autoSim .paso{opacity:1;transform:none;animation:none}}
