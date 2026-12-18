@@ -841,6 +841,8 @@ const AGENT_STARTERS = {
   profesional: ['Mañana tengo 5 consultas, ayúdame a organizar el día', 'Tengo que presentar unos papeles el viernes', 'Recuérdame llamar a un cliente el lunes'],
   descubridor: ['Quiero aprender a usar la IA en mi día a día', 'Estoy pensando en un viaje para el verano', 'Guárdame cosas que me gustaría comprar']
 };
+// En todos los perfiles: pedirle ideas de qué automatizar (el agente propone y la persona la arma en CURO Automate).
+Object.values(AGENT_STARTERS).forEach(l => l.push('¿Qué tareas mías podría automatizar?'));
 
 // La galería pública se anima cuando el visitante elige una apariencia.
 // Es independiente del ajuste de movimiento usado en el chat privado.
@@ -1267,9 +1269,28 @@ function agentMsgHtml(m) {
     const del = m.id ? `<button type="button" class="agMsgDel" onclick="agentDeleteMsg('${m.id}',this)" aria-label="Borrar este mensaje" title="Borrar este mensaje">×</button>` : '';
     return `<div class="agMsgRow me"><div class="agMsg me">${esc(m.content).replace(/\n/g, '<br>')}</div>${del}</div>`;
   }
-  const txt = `<div class="agMsg bot">${esc(m.content).replace(/\n/g, '<br>')}</div>`;
+  const { text: body, suggestion: sug } = agentSplitSuggestion(m.content);
+  const txt = `<div class="agMsg bot">${esc(body).replace(/\n/g, '<br>')}</div>`;
+  const card = sug ? `<div class="agAutoCard" data-for="${m.id || ''}"><small>⚡ Esto se puede hacer solo</small><b>${esc(sug.titulo)}</b><p>${esc(sug.instruccion)}</p><button type="button" class="btn primary smallBtn" data-ins="${esc(sug.instruccion)}" onclick="agentToAutomation(this)">Armar automatización</button><span class="agAutoNote">Lo revisas en CURO Automate antes de activarlo.</span></div>` : '';
   const say = voiceOk() ? `<button type="button" class="agSay" onclick="speakMsg(this)" aria-label="Escuchar este mensaje" title="Escuchar">🔊</button>` : '';
-  return `<div class="agBotRow" data-id="${m.id || ''}">${myLook() === 'animal' ? agentPic(agentState?.settings?.profile || 'descubridor', 'ups', 'agAvatar', '') : lookFace('ups')}${txt}${say}</div>`;
+  return `<div class="agBotRow" data-id="${m.id || ''}">${myLook() === 'animal' ? agentPic(agentState?.settings?.profile || 'descubridor', 'ups', 'agAvatar', '') : lookFace('ups')}${txt}${say}</div>${card}`;
+}
+// La sugerencia de automatización viaja al final del mensaje del agente, después de esta marca.
+function agentSplitSuggestion(content) {
+  const s = String(content || ''), i = s.indexOf('[[CURO_AUTOMATIZAR]]');
+  if (i < 0) return { text: s, suggestion: null };
+  let sug = null;
+  try { const j = JSON.parse(s.slice(i + 20)); if (j && j.instruccion) sug = { titulo: String(j.titulo || ''), instruccion: String(j.instruccion) }; } catch {}
+  return { text: s.slice(0, i).replace(/\s+$/, ''), suggestion: sug };
+}
+// «Armar automatización»: lleva al creador de CURO Automate con el pedido ya escrito.
+// Ahí se prepara el plan y la persona lo revisa antes de activarlo; el agente no activa nada.
+function agentToAutomation(btn) {
+  const ins = btn?.dataset.ins || '';
+  if (!ins) return;
+  stopSpeaking();
+  store('curo_pending_instruction', ins);
+  go('Inicio');
 }
 // Borra un único mensaje propio (no hace falta borrar toda la conversación). Si el agente ya
 // había contestado a ese mensaje, esa respuesta también se borra para no dejarla descontextualizada.
@@ -1282,6 +1303,7 @@ async function agentDeleteMsg(id, btn) {
     agentState.messages = (agentState.messages || []).filter(m => !delIds.has(String(m.id)));
     row?.remove();
     if (r.replyId != null) document.querySelector(`.agBotRow[data-id="${r.replyId}"]`)?.remove();
+    if (r.replyId != null) document.querySelector(`.agAutoCard[data-for="${r.replyId}"]`)?.remove();
   } catch (err) { btn.disabled = false; info('No se pudo borrar', err.message); }
 }
 // Detalle de un pendiente/proyecto: texto breve y, si trae recursos («- título — enlace»), una lista corta con el nombre de la web en lugar del enlace largo.
@@ -1460,7 +1482,7 @@ async function agentSend() {
   const done = busy(document.getElementById('agSend'), '…');
   try {
     const r = await api('agent', { method: 'POST', body: { action: 'chat', message: text } });
-    agentState.messages = [...(agentState.messages || []), { id: r.userMsgId, role: 'user', content: text }, { id: r.botMsgId, role: 'assistant', content: r.reply }];
+    agentState.messages = [...(agentState.messages || []), { id: r.userMsgId, role: 'user', content: text }, { id: r.botMsgId, role: 'assistant', content: r.content || r.reply }];
     agentState.items = r.items;
     const c = r.changes || {};
     if (r.pendingApprovals) { try { await refreshMe(); } catch {} }

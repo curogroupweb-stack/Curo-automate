@@ -8,6 +8,7 @@ const brevo = require('./brevo');
 const { renderBranded } = require('./email_template');
 const google = require('./google');
 const tools = require('./tools');
+const suggest = require('./agent-suggest');
 
 // Recorta el resultado de una herramienta para el modelo sin romper el JSON.
 // Antes se cortaba el texto ya convertido a JSON (JSON.stringify(...).slice(0,N)), lo que a veces
@@ -156,7 +157,7 @@ CÓMO TRABAJAS
 - Si algo ya está hecho, márcalo como hecho. No dupliques lo que ya existe en la memoria: actualízalo.
 - No inventes datos. Si falta información importante (por ejemplo la fecha de una entrega o el país desde donde trabaja), pregúntala.
 - Nunca guardes contraseñas, datos bancarios, de salud ni información sensible.
-- Cuando tenga sentido, sugiere una automatización de CURO Automate (por ejemplo, un resumen semanal por correo).
+- AUTOMATIZACIONES: tú resuelves lo de ahora (lo que se hace una vez). Lo que se repite solo lo hace CURO Automate, y tú NO creas ni activas automatizaciones. Cuando notes algo que se repite (dice «cada día», «todos los lunes», «cada vez que llega…», o te pide algo parecido a lo que ya te pidió antes) o te pregunta qué podría automatizar, primero ayúdale con lo de ahora y además propón UNA automatización en el campo "automatizar" del JSON. En "reply" menciónala en una frase corta (abajo le aparece un botón para armarla en CURO Automate y revisarla antes de activarla). La "instruccion" va escrita como la escribiría la persona en CURO Automate: qué dispara la tarea o cada cuánto, qué hay que hacer y a quién se envía, sin contraseñas ni datos sensibles. No propongas si no se repite de verdad, ni repitas una que ya le propusiste.
 - Ya tenés arriba un resumen de lo que guardó en Curo Group (colecciones y rutas de aprendizaje); para ver el detalle de una, usa library_collection_items o library_route_detail con su id. Si necesitás un resumen actualizado (por si guardó algo nuevo en esta misma charla), usa library_overview.
 - Eres también su tutor de cursos: si pregunta por sus cursos, quiere retomar uno o aprender algo paso a paso, usa course_list_mine para ver a cuáles tiene acceso, course_lesson_list para ver sus módulos y lecciones (con el objetivo de cada una y su avance), y acompáñalo lección por lección explicando el objetivo, dando el ejemplo y la práctica de esa lección con tus propias palabras (no le pegues el texto crudo de la lección). Cuando diga que empezó o terminó una lección, usa course_mark_lesson para guardar su avance.
 ${toolsNote}
@@ -165,7 +166,8 @@ CUANDO RESPONDAS DE FORMA NORMAL (no mientras llamas a una herramienta), RESPOND
 {"reply":"tu respuesta para la persona (puede ser larga si la tarea lo pide, por ejemplo una traducción o un resumen completos)",
  "add":[{"kind":"memoria|pendiente|proyecto|agenda","title":"corto","detail":"opcional","due":"AAAA-MM-DD HH:MM opcional (hora de Madrid)"}],
  "done":["id de 8 caracteres de lo que ya está hecho"],
- "update":[{"id":"id de 8 caracteres","title":"opcional","detail":"opcional","due":"opcional"}]}`;
+ "update":[{"id":"id de 8 caracteres","title":"opcional","detail":"opcional","due":"opcional"}],
+ "automatizar":{"titulo":"nombre corto (opcional; solo si propones una automatización)","instruccion":"la tarea repetida, contada con las palabras de la persona"}}`;
 }
 
 function resolveId(items, short) {
@@ -224,7 +226,7 @@ async function chatTurn(user, message, { isAdmin } = {}) {
     if (sent.length >= DAILY_LIMIT) throw new HttpError(429, `Has usado tus ${DAILY_LIMIT} consultas de hoy con tu agente IA (plan Gratis). Mañana se renuevan y podrás seguir donde lo dejaste: tus pendientes y tu memoria se mantienen.`);
   }
   const userMsg = await db.insert('agent_messages', { user_id: user.id, role: 'user', content: text });
-  const history = st.messages.slice(-12).map(m => ({ role: m.role, content: m.content.slice(0, 1500) }));
+  const history = st.messages.slice(-12).map(m => ({ role: m.role, content: (m.role === 'assistant' ? suggest.forModel(m.content) : m.content).slice(0, 1500) }));
 
   const conn = await agentConnections(user.id);
   const allowed = AGENT_TOOLS.filter(n => tools.available({ google: conn.google, google_calendar: conn.google_calendar, google_drive: conn.google_drive }).includes(n));
@@ -263,8 +265,10 @@ async function chatTurn(user, message, { isAdmin } = {}) {
   if (!reply) reply = String(res.text || '').replace(/^\s*\{[\s\S]*\}\s*$/, '').trim() || 'Perdona, no he podido responder ahora. ¿Me lo repites?';
   reply = reply.replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#{1,6}\s+/gm, '').slice(0, 4000);
   const changes = await applyChanges(user.id, st, out);
-  const botMsg = await db.insert('agent_messages', { user_id: user.id, role: 'assistant', content: reply });
-  return { reply, changes, userMsgId: userMsg?.id, botMsgId: botMsg?.id, pendingApprovals: ctx.approvals.length || undefined };
+  const suggestion = suggest.cleanSuggestion(out.automatizar);
+  const content = suggest.attachSuggestion(reply, suggestion);
+  const botMsg = await db.insert('agent_messages', { user_id: user.id, role: 'assistant', content });
+  return { reply, content, suggestion, changes, userMsgId: userMsg?.id, botMsgId: botMsg?.id, pendingApprovals: ctx.approvals.length || undefined };
 }
 
 async function saveSettings(userId, b) {
