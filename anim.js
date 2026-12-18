@@ -55,7 +55,7 @@
 
   /* Bucle común: cada escena se dibuja solo mientras se ve. */
   function animar(raiz, dibujar, alVer) {
-    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var reduce = false; /* igual que Soluciones IA: siempre en movimiento */
     var visible = false, corriendo = false;
     function frame(now) { if (!raiz.isConnected) { corriendo = false; return; } dibujar(now / 1000, reduce); if (!reduce && visible) requestAnimationFrame(frame); else corriendo = false; }
     function arrancar() { if (!corriendo) { corriendo = true; requestAnimationFrame(frame); } }
@@ -69,8 +69,8 @@
     var cv = hero.querySelector('canvas.heroNet'); if (!cv) return;
     var L = lienzo(cv), R = rnd(11), nodos = [], pulsos = [], mx = -1e4, my = -1e4, luz = 0;
     function poblar() {
-      nodos = []; var n = Math.round(Math.min(90, Math.max(28, L.W * L.H / 16000)));
-      for (var i = 0; i < n; i++) nodos.push({ x: R(), y: R(), vx: (R() - .5) * .012, vy: (R() - .5) * .012, ph: R() * 6, s: .8 + R() * 1.4 });
+      nodos = []; var n = Math.round(Math.min(120, Math.max(36, L.W * L.H / 11000)));
+      for (var i = 0; i < n; i++) nodos.push({ x: R(), y: R(), vx: (R() - .5) * .02, vy: (R() - .5) * .02, ph: R() * 6, s: .8 + R() * 1.4 });
     }
     poblar(); var areaPrev = L.W * L.H;
     hero.addEventListener('pointermove', function (e) { var b = cv.getBoundingClientRect(); mx = e.clientX - b.left; my = e.clientY - b.top; luz = 1; }, { passive: true });
@@ -86,17 +86,17 @@
         var x = n.x * W + Math.sin(t * .4 + n.ph) * 6, y = n.y * H + Math.cos(t * .35 + n.ph) * 6;
         /* más visibles en los bordes, discretos detrás del texto */
         var dx = (x - W / 2) / (W / 2), dy = (y - H * .45) / (H / 2), borde = cl(Math.hypot(dx * 1.1, dy * .9) - .25);
-        return [x, y, .25 + .75 * borde];
+        return [x, y, .55 + .45 * borde];
       });
       var lim = Math.min(170, Math.max(110, W / 9));
       ctx.lineWidth = 1;
       for (var i = 0; i < P.length; i++) for (var j = i + 1; j < P.length; j++) {
         var d = Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]); if (d > lim) continue;
-        ctx.strokeStyle = c([20, 140, 180], .22 * (1 - d / lim) * Math.min(P[i][2], P[j][2])); ctx.beginPath(); ctx.moveTo(P[i][0], P[i][1]); ctx.lineTo(P[j][0], P[j][1]); ctx.stroke();
-        if (!reduce && pulsos.length < 7 && R() < .0009) pulsos.push({ a: i, b: j, u: 0, col: R() < .3 ? LV : TQ });
+        ctx.strokeStyle = c([12, 130, 170], .42 * (1 - d / lim) * Math.min(P[i][2], P[j][2])); ctx.beginPath(); ctx.moveTo(P[i][0], P[i][1]); ctx.lineTo(P[j][0], P[j][1]); ctx.stroke();
+        if (!reduce && pulsos.length < 10 && R() < .002) pulsos.push({ a: i, b: j, u: 0, col: R() < .3 ? LV : TQ });
       }
-      pulsos = pulsos.filter(function (p) { p.u += dt * .55; if (p.u >= 1) return false; var A = P[p.a], B = P[p.b]; var x = A[0] + (B[0] - A[0]) * p.u, y = A[1] + (B[1] - A[1]) * p.u; glow(ctx, x, y, 9, p.col, .55 * Math.min(A[2], B[2])); ctx.fillStyle = c([255, 255, 255], .9); ctx.beginPath(); ctx.arc(x, y, 1.3, 0, 7); ctx.fill(); return true; });
-      P.forEach(function (p, k) { var n = nodos[k], tw = .6 + .4 * Math.sin(t * 1.6 + n.ph * 3), cerca = luz ? cl(1 - Math.hypot(p[0] - mx, p[1] - my) / 160) : 0; if (cerca > 0) glow(ctx, p[0], p[1], 10 + 8 * cerca, TQ, .35 * cerca); ctx.fillStyle = c(k % 4 ? [12, 150, 190] : AZ, (.35 + .35 * tw + .3 * cerca) * p[2]); ctx.beginPath(); ctx.arc(p[0], p[1], n.s * (1 + .6 * cerca), 0, 7); ctx.fill(); });
+      pulsos = pulsos.filter(function (p) { p.u += dt * .55; if (p.u >= 1) return false; var A = P[p.a], B = P[p.b]; var x = A[0] + (B[0] - A[0]) * p.u, y = A[1] + (B[1] - A[1]) * p.u; glow(ctx, x, y, 11, p.col, .8 * Math.min(A[2], B[2])); ctx.fillStyle = c([255, 255, 255], .9); ctx.beginPath(); ctx.arc(x, y, 1.3, 0, 7); ctx.fill(); return true; });
+      P.forEach(function (p, k) { var n = nodos[k], tw = .6 + .4 * Math.sin(t * 1.6 + n.ph * 3), cerca = luz ? cl(1 - Math.hypot(p[0] - mx, p[1] - my) / 160) : 0; if (cerca > 0) glow(ctx, p[0], p[1], 10 + 8 * cerca, TQ, .35 * cerca); ctx.fillStyle = c(k % 4 ? [12, 150, 190] : AZ, (.55 + .35 * tw + .3 * cerca) * p[2]); ctx.beginPath(); ctx.arc(p[0], p[1], n.s * 1.3 * (1 + .6 * cerca), 0, 7); ctx.fill(); });
       if (luz && mx > -1e3) glow(ctx, mx, my, 150, TQ, .1);
     });
   }
