@@ -471,7 +471,12 @@ img.agVid.profilePic{width:100%;max-width:120px;height:auto}
 @media(max-width:560px){.autoSim,.agentLink{padding:14px}.autoSim .tkGrid{gap:10px}.autoSim .tk b{font-size:14px}.autoSim .tkTxt{display:none}.autoSim .pasoGrid,.agentLinkCols{grid-template-columns:1fr}.autoSim .pasoScene{aspect-ratio:4/3}.agentLinkScene{aspect-ratio:4/3}.hero>p{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.autoSim .paso{opacity:1;transform:none;animation:none}}
 /* Fondo con un poco más de color, como Soluciones IA (dic 2026) */
-.hero{background:radial-gradient(rgba(6,105,120,.22) 1px,transparent 1.3px) 0 0/22px 22px,radial-gradient(ellipse 80% 60% at 50% 0%,rgba(26,179,212,.38),transparent 70%),radial-gradient(ellipse 55% 50% at 100% 100%,rgba(11,127,140,.20),transparent 70%),radial-gradient(ellipse 50% 50% at 0% 70%,rgba(26,179,212,.24),transparent 70%),linear-gradient(180deg,#c6ebf1,#dcf3f6)!important}
+.hero{background:radial-gradient(rgba(255,255,255,.10) 1px,transparent 1.3px) 0 0/22px 22px,radial-gradient(ellipse 75% 85% at 50% 38%,#128aa2 0%,#0f7c93 35%,#0b5e70 65%,#08495a 85%,#073d4b 100%)!important;color:#fff}
+.hero h1{color:#fff;text-shadow:0 2px 18px rgba(4,40,50,.35)}
+.hero h1 .grad{background:linear-gradient(90deg,#aef1ff,#ffffff 50%,#d8c9ff)!important;-webkit-background-clip:text!important;background-clip:text!important}
+.hero>p{color:#e6f7fb!important;text-shadow:0 1px 10px rgba(4,40,50,.35)}
+.hero>.pill{background:rgba(255,255,255,.14)!important;color:#fff!important;border:1px solid rgba(255,255,255,.28)}
+.hero .publicPrompt{color:#0d1426;box-shadow:0 20px 60px rgba(3,30,40,.35)}
 /* Íconos de «¿Qué puede hacer CURO por ti?» con colores CURO y movimiento suave (dic 2026) */
 .feature .featureIcon{width:72px!important;height:72px!important;border-radius:20px;background:linear-gradient(145deg,#f1fafd,#d9f0f8)!important;box-shadow:0 10px 24px rgba(10,110,140,.14),inset 0 0 0 1px #c9e9f4!important;position:relative}
 .feature .featureIcon::after{content:"";position:absolute;inset:-1px;border-radius:21px;background:conic-gradient(from var(--fiA,0deg),transparent 0 75%,rgba(26,179,212,.55) 88%,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:1.5px;animation:fiBorde 5s linear infinite;pointer-events:none}
