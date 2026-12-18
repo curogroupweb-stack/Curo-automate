@@ -9,6 +9,7 @@ const { renderBranded } = require('./email_template');
 const google = require('./google');
 const tools = require('./tools');
 const suggest = require('./agent-suggest');
+const { automationsForBrief } = require('./brief-automations');
 
 // Recorta el resultado de una herramienta para el modelo sin romper el JSON.
 // Antes se cortaba el texto ya convertido a JSON (JSON.stringify(...).slice(0,N)), lo que a veces
@@ -330,13 +331,14 @@ async function buildBrief(userId, name) {
   const facts = [
     agenda.length ? 'PRÓXIMOS 7 DÍAS:\n' + agenda.map(i => `• ${fmtDue(i.due_at)}: ${i.title}`).join('\n') : '',
     pend.length ? 'PENDIENTES:\n' + pend.slice(0, 15).map(i => `• ${i.title}${i.due_at ? ` (para ${fmtDue(i.due_at)})` : ''}`).join('\n') : '',
-    proj.length ? 'PROYECTOS:\n' + proj.slice(0, 10).map(i => `• ${i.title}${i.detail ? `: ${i.detail}` : ''}`).join('\n') : ''
+    proj.length ? 'PROYECTOS:\n' + proj.slice(0, 10).map(i => `• ${i.title}${i.detail ? `: ${i.detail}` : ''}`).join('\n') : '',
+    await automationsForBrief(db, enc, userId)
   ].filter(Boolean).join('\n\n');
   let body = '';
   if (facts) {
     try {
       const res = await chat({
-        system: `Eres ${p.name}, el agente IA personal de ${name || 'esta persona'} (perfil ${p.label}). Escribe su resumen de la mañana en español, cercano y breve (máximo 180 palabras), sin Markdown: un saludo, lo más importante de hoy primero, luego lo que viene esta semana, los pendientes clave y el siguiente paso sugerido de cada proyecto. Usa solo estos datos, no inventes nada. Fecha actual: ${madridNow()}.`,
+        system: `Eres ${p.name}, el agente IA personal de ${name || 'esta persona'} (perfil ${p.label}). Escribe su resumen de la mañana en español, cercano y breve (máximo 220 palabras), sin Markdown: un saludo, lo más importante de hoy primero, luego lo que viene esta semana, los pendientes clave y el siguiente paso sugerido de cada proyecto. Si hay datos de TUS AUTOMATIZACIONES, dedícales un párrafo corto: primero lo que falló y qué conviene hacer (por ejemplo, reconectar Gmail en Conexiones), después lo que espera su aprobación, y por último lo que funcionó bien, sin repetir cifras de más. Usa solo estos datos, no inventes nada. Fecha actual: ${madridNow()}.`,
         messages: [{ role: 'user', content: facts }], maxTokens: 700, temperature: 0.4
       });
       body = String(res.text || '').replace(/\*\*(.+?)\*\*/g, '$1').trim();
