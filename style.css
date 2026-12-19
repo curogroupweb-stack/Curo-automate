@@ -521,3 +521,13 @@ img.agVid.profilePic{width:100%;max-width:120px;height:auto}
 /* Título de Agente + Automatizaciones: líneas equilibradas, sin palabras sueltas al final. */
 .agentLinkSec .sectionIntro h2{text-wrap:balance}
 .agentLinkSub{text-wrap:pretty;max-width:640px;margin:10px 0 0;color:#566176;font-size:18px;line-height:1.5}
+
+/* Títulos de sección con ícono CURO delante (Qué hace y Cómo funciona). */
+.iconTitle{display:flex;align-items:center;gap:14px}
+.titleIcon{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#1ab3d4,#2588ef 55%,#7b3ff2);box-shadow:0 8px 20px rgba(37,136,239,.28)}
+.titleIcon svg{width:24px;height:24px}
+#que-hace .sectionIntro p,#como-funciona .sectionIntro p{color:#475467}
+/* Franja celeste suave detrás de Qué hace, de borde a borde, para que las tarjetas blancas resalten. */
+#que-hace{background:#eaf5fa;box-shadow:0 0 0 100vmax #eaf5fa;clip-path:inset(0 -100vmax)}
+.iconTitle>span{text-wrap:balance}
+@media(max-width:560px){.iconTitle{gap:11px;align-items:flex-start}.iconTitle>span{font-size:28px;line-height:1.15}.titleIcon{width:38px;height:38px;border-radius:12px;margin-top:-1px}.titleIcon svg{width:20px;height:20px}}
