@@ -931,19 +931,30 @@ function showAgentCard(key) {
   document.querySelectorAll('.agCard.flash').forEach(x => x.classList.remove('flash'));
   c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 2200);
 }
+// Formato que el visitante está viendo en la presentación (animalitos o personas).
+const landingLook = () => document.querySelector('.agLanding.verPersonas') ? 'persona' : 'animal';
+// Dibujo del agente en el formato elegido: la persona (retrato que saluda) o el animalito.
+function pickedPic(k, pose, cls, alt, look) {
+  if (look !== 'persona' || !hasPersona(k)) return agentPic(k, pose, cls, alt);
+  const big = /wBig|agWelcomePic|agPickPic/.test(cls || '');
+  return `<span class="agFace persona hasVid pickedPersona ${cls || ''}" data-pose="${pose}" role="img" aria-label="${alt || ''}">${personaMedia(k, pose, big)}</span>`;
+}
+let pickedLook = null;
 function pickAgent(key) {
-  lstore('curo_agent_pick', { key, ts: Date.now() });
+  lstore('curo_agent_pick', { key, look: landingLook(), ts: Date.now() });
   if (session) return go('Mi agente');
   const a = agentByKey(key);
   closeModals();
-  modal(`${esc(a.label)}: tu agente es ${esc(a.name)}`, `<div class="agPickModal">${agentPic(a.key, 'saluda', '', esc(a.name))}<div class="agBubble"><b>¡Hola! Soy ${esc(a.name)}.</b><p>Para poder recordar lo que me cuentes, necesito que entres con tu cuenta de CURO. Si todavía no tienes, la creas gratis en un minuto y vuelves aquí conmigo.</p></div></div>`, {
+  modal(`${esc(a.label)}: tu agente es ${esc(a.name)}`, `<div class="agPickModal">${pickedPic(a.key, 'saluda', 'agPickPic', esc(a.name), landingLook())}<div class="agBubble"><b>¡Hola! Soy ${esc(a.name)}.</b><p>Para poder recordar lo que me cuentes, necesito que entres con tu cuenta de CURO. Si todavía no tienes, la creas gratis en un minuto y vuelves aquí conmigo.</p></div></div>`, {
     actions: `<button class="btn ghost" onclick="closeModals()">Seguir mirando</button><button class="btn primary" onclick="lstore('curo_ir','agente');lstore('curo_pick_login',1);closeModals();login('signup')">Entrar o crear mi cuenta</button>`
   });
 }
 function takeAgentPick() {
   const p = lrecall('curo_agent_pick');
   lstore('curo_agent_pick', null);
-  return p && Date.now() - p.ts < 864e5 ? p.key : null;
+  const ok = p && Date.now() - p.ts < 864e5;
+  pickedLook = ok && p.look ? p.look : null;
+  return ok ? p.key : null;
 }
 
 // ---------- Mi agente: agente IA personal ----------
@@ -1019,7 +1030,12 @@ function lookFace(pose, big) {
   const inner = p ? personaMedia(k, pose, big) : '<span class="aiaLogo">AIA</span>';
   return `<span class="agFace ${big ? 'big' : ''} ${p ? 'persona' : 'simple'} ${p && personaVid(k, pose || 'ups') ? 'hasVid' : ''}" data-pose="${pose || 'ups'}">${inner}${big ? '<small class="aiaTag">AIA</small>' : ''}</span>`;
 }
-function pickLook(b) { document.querySelectorAll('#agLookGrid .lookCard').forEach(x => x.classList.toggle('sel', x === b)); b.blur(); }
+function pickLook(b) {
+  document.querySelectorAll('#agLookGrid .lookCard').forEach(x => x.classList.toggle('sel', x === b)); b.blur();
+  // El saludo de arriba cambia al formato elegido (persona o animalito).
+  const w = document.getElementById('agWelcome'), key = document.querySelector('.profileCard.sel')?.dataset.p, pic = w?.querySelector('.agWelcomePic');
+  if (pic && key) { const t = document.createElement('span'); t.innerHTML = pickedPic(key, 'saluda', 'agWelcomePic', esc(agentByKey(key).name), setupLook()); pic.replaceWith(t.firstElementChild); }
+}
 let welcome = null;
 // Cómo le gusta que le hablen: opciones para tocar, nada para escribir.
 const TONE_OPTIONS = [
@@ -1029,7 +1045,7 @@ const TONE_OPTIONS = [
 ];
 function agentWelcome(pickKey) {
   if (pickKey && lrecall('curo_pick_login')) { lstore('curo_pick_login', null); setTimeout(() => toast('¡Ya estás dentro! Vamos a armar tu agente.'), 400); }
-  welcome = { step: pickKey ? 'hola' : 'perfil', profile: pickKey || null, about: '', goals: '', tone: '', brief: true, time: '08:00' };
+  welcome = { step: pickKey ? 'hola' : 'perfil', profile: pickKey || null, look: (pickKey && pickedLook) || 'animal', about: '', goals: '', tone: '', brief: true, time: '08:00' };
   // Intereses marcados al registrarse en CURO: punto de partida para "¿En qué quieres que te ayude?".
   try { if (sb.auth.getUser) Promise.resolve().then(() => sb.auth.getUser()).then(({ data }) => {
     const ints = data?.user?.user_metadata?.interests;
@@ -1048,9 +1064,9 @@ function renderWelcome() {
   let body = '';
   if (w.step === 'perfil') {
     body = `<div class="wCenter"><h2>¿A qué te dedicas?</h2><p class="muted">Elige tu perfil y conoce al agente que te va a acompañar.</p>
-      <div class="profileGrid">${AGENTS.map(x => `<button type="button" class="profileCard" onclick="welcome.profile='${x.key}';welcome.step='hola';renderWelcome()">${agentPic(x.key, 'saluda', 'profilePic', '')}<b>${esc(x.name)}</b><small class="profileFor">${esc(x.label)}</small></button>`).join('')}</div></div>`;
+      <div class="profileGrid">${AGENTS.map(x => `<button type="button" class="profileCard" onclick="welcome.profile='${x.key}';welcome.step='hola';renderWelcome()">${pickedPic(x.key, 'saluda', 'profilePic', '', w.look)}<b>${esc(x.name)}</b><small class="profileFor">${esc(x.label)}</small></button>`).join('')}</div></div>`;
   } else if (w.step === 'hola') {
-    body = `<div class="wCenter wHello">${agentPic(a.key, 'saluda', 'wBig', `${esc(a.name)} saluda`)}
+    body = `<div class="wCenter wHello">${pickedPic(a.key, 'saluda', 'wBig', `${esc(a.name)} saluda`, w.look)}
       <div class="agBubble wBubble"><b>¡Hola${hi}! Soy ${esc(a.name)}.</b><p>Voy a ser tu agente personal. Te ayudo a recordar lo importante, ordenar tus pendientes y proyectos, y cada mañana te digo qué tienes por delante.</p>${voiceOk() ? `<button type="button" class="btn linkbtn wListen" onclick="speakMsg(this)" aria-label="Escuchar a ${esc(a.name)}">🔊 Escuchar a ${esc(a.name)}</button>` : ''}</div>
       <button class="btn primary wGo" onclick="welcome.step='about';renderWelcome()">¡Empecemos!</button>
       <button class="btn linkbtn" onclick="welcome.step='perfil';renderWelcome()">No es mi perfil</button></div>`;
@@ -1058,21 +1074,21 @@ function renderWelcome() {
     const isAbout = w.step === 'about';
     const q = isAbout ? '¿A qué te dedicas?' : '¿En qué quieres que te ayude?';
     const ph = isAbout ? 'Por ejemplo: soy profesora de primaria en Madrid y doy clases de inglés por las tardes.' : 'Por ejemplo: organizar mis clases de la semana, no olvidarme de las entregas y preparar materiales.';
-    body = `<div class="wChat">${dots}<div class="agBotRow">${agentPic(a.key, 'ups', 'agAvatar big', '')}<div class="agMsg bot">${q}</div></div>
+    body = `<div class="wChat">${dots}<div class="agBotRow">${pickedPic(a.key, 'ups', 'agAvatar big', '', w.look)}<div class="agMsg bot">${q}</div></div>
       <div class="dictationWrap"><textarea id="wInput" rows="3" maxlength="2000" placeholder="${ph}">${esc(isAbout ? w.about : w.goals)}</textarea>
       <button class="dictateBtn" type="button" onclick="toggleDictation('wInput',this)" aria-label="Dictar la respuesta">🎙 <span>Dictar</span></button></div>
       <div class="actions"><button class="btn ghost" onclick="welcomeNext(true)">Saltar</button><button class="btn primary" onclick="welcomeNext(false)">Siguiente</button></div></div>`;
   } else if (w.step === 'tono') {
-    body = `<div class="wChat">${dots}<div class="agBotRow">${agentPic(a.key, 'ups', 'agAvatar big', '')}<div class="agMsg bot">¿Cómo te gusta que te hable?</div></div>
+    body = `<div class="wChat">${dots}<div class="agBotRow">${pickedPic(a.key, 'ups', 'agAvatar big', '', w.look)}<div class="agMsg bot">¿Cómo te gusta que te hable?</div></div>
       <div class="toneGrid">${TONE_OPTIONS.map(t => `<button type="button" class="toneCard ${w.tone === t.v ? 'sel' : ''}" onclick="welcome.tone='${t.v.replace(/'/g, "\\'")}';welcome.step='brief';renderWelcome()"><b>${esc(t.l)}</b><small>${esc(t.d)}</small></button>`).join('')}</div>
       <div class="actions"><button class="btn ghost" onclick="welcome.step='goals';renderWelcome()">Atrás</button><button class="btn linkbtn" onclick="welcome.step='brief';renderWelcome()">Da igual, elige tú</button></div></div>`;
   } else if (w.step === 'brief') {
-    body = `<div class="wChat">${dots}<div class="agBotRow">${agentPic(a.key, 'ups', 'agAvatar big', '')}<div class="agMsg bot">¿Te mando cada mañana un correo con tu agenda, tus pendientes y el siguiente paso?</div></div>
+    body = `<div class="wChat">${dots}<div class="agBotRow">${pickedPic(a.key, 'ups', 'agAvatar big', '', w.look)}<div class="agMsg bot">¿Te mando cada mañana un correo con tu agenda, tus pendientes y el siguiente paso?</div></div>
       <div class="wChoices"><label class="toggle"><input type="radio" name="wBrief" value="1" ${w.brief ? 'checked' : ''}> Sí, por favor</label><label class="toggle"><input type="radio" name="wBrief" value="0" ${w.brief ? '' : 'checked'}> Ahora no</label>
       <label class="field inlineField">Hora (Madrid)<input id="wTime" type="time" value="${esc(w.time)}"></label></div>
       <div class="actions"><button class="btn ghost" onclick="welcome.step='tono';renderWelcome()">Atrás</button><button class="btn primary" id="wSave" onclick="welcomeSave(this)">Listo</button></div></div>`;
   } else if (w.step === 'listo') {
-    body = `<div class="wCenter wHello">${agentPic(a.key, 'celebra', 'wBig wJump', `${esc(a.name)} celebra`)}
+    body = `<div class="wCenter wHello">${pickedPic(a.key, 'celebra', 'wBig wJump', `${esc(a.name)} celebra`, w.look)}
       <div class="agBubble wBubble"><b>¡Perfecto${hi}!</b><p>Ya te conozco un poco. Cuéntame qué tienes que hacer esta semana y lo voy ordenando por ti.</p>${voiceOk() ? `<button type="button" class="btn linkbtn wListen" onclick="speakMsg(this)" aria-label="Escuchar">🔊 Escuchar</button>` : ''}</div>
       <button class="btn primary wGo" onclick="welcome=null;renderAgent()">Hablar con ${esc(a.name)}</button></div>`;
   }
@@ -1091,7 +1107,7 @@ async function welcomeSave(btn) {
   welcome.time = document.getElementById('wTime')?.value || '08:00';
   const done = busy(btn, 'Guardando…');
   try {
-    const { settings } = await api('agent', { method: 'POST', body: { action: 'setup', profile: welcome.profile, about: welcome.about, goals: welcome.goals, tone: welcome.tone, brief_enabled: welcome.brief, brief_time: welcome.time } });
+    const { settings } = await api('agent', { method: 'POST', body: { action: 'setup', profile: welcome.profile, about: welcome.about, goals: welcome.goals, tone: welcome.tone, look: welcome.look === 'persona' ? 'persona' : 'animal', brief_enabled: welcome.brief, brief_time: welcome.time } });
     agentState.settings = settings;
     welcome.step = 'listo'; renderWelcome();
   } catch (e) { done(); info('No se pudo guardar', e.message); }
@@ -1215,7 +1231,8 @@ function agentSetup(edit = false) {
   const chosen = s.profile ? agentByKey(s.profile) : null;
   const time = String(s.brief_time || '08:00').slice(0, 5);
   const first = (me?.user?.name || '').split(' ')[0];
-  const lookNow = s.look || 'animal';
+  const lookNow = (pick && pickedLook) || s.look || 'animal';
+  setupLookNow = lookNow;
   const lookCards = `<button type="button" class="lookCard ${lookNow === 'animal' ? 'sel' : ''}" data-look="animal" onclick="pickLook(this)"><span class="lookPic">${agentPic(chosen?.key || 'descubridor', 'saluda', '', '')}</span><b>Animalito</b><small>Tu personaje con movimiento</small></button>`
     + (hasPersona(chosen?.key || 'descubridor') ? `<button type="button" class="lookCard ${String(lookNow).startsWith('persona') ? 'sel' : ''}" data-look="persona" onclick="pickLook(this)"><span class="lookPic">${personaMedia(chosen?.key || 'descubridor', 'saluda', false, 'lookFaceImg').replace('<img', '<img id="agLookPersona"')}</span><b>Persona</b><small>${personaVid(chosen?.key || 'descubridor', 'saluda') ? 'Persona real con movimiento' : 'Retrato realista'}</small></button>`
       : `<button type="button" class="lookCard soon" disabled><span class="lookPic"><span class="agFace simple"><span class="aiaLogo">👤</span></span></span><b>Persona</b><small>Muy pronto</small></button>`)
@@ -1256,9 +1273,11 @@ function agentSetup(edit = false) {
     } catch (err) { done(); info('No se pudo guardar', err.message); }
   });
 }
+let setupLookNow = 'animal';
+const setupLook = () => document.querySelector('#agLookGrid .lookCard.sel')?.dataset.look || setupLookNow;
 function setupWelcome(a, first, edit) {
   if (!a) return `<span class="pill">ELIGE TU AGENTE IA PERSONAL</span><h2>Un asistente que te conoce y recuerda lo importante</h2><p class="muted">Elige el agente que más se parece a ti. Recordará lo que le cuentes, llevará tus pendientes, proyectos y agenda, y cada mañana te dirá qué tienes por delante.</p>`;
-  return `${agentPic(a.key, 'saluda', 'agWelcomePic', esc(a.name))}<div class="agBubble"><b>${edit ? `Aquí puedes cambiar cómo te ayudo${first ? `, ${esc(first)}` : ''}.` : `¡Hola${first ? `, ${esc(first)}` : ''}! Soy ${esc(a.name)}.`}</b><p>${edit ? 'Cuéntame si algo cambió en tu trabajo o en lo que necesitas.' : `Voy a ser tu agente personal${a.label ? ` (${esc(a.label.toLowerCase())})` : ''}. Cuéntame un poco de ti para ayudarte mejor: con tres respuestas ya podemos empezar.`}</p></div>`;
+  return `${pickedPic(a.key, 'saluda', 'agWelcomePic', esc(a.name), setupLook())}<div class="agBubble"><b>${edit ? `Aquí puedes cambiar cómo te ayudo${first ? `, ${esc(first)}` : ''}.` : `¡Hola${first ? `, ${esc(first)}` : ''}! Soy ${esc(a.name)}.`}</b><p>${edit ? 'Cuéntame si algo cambió en tu trabajo o en lo que necesitas.' : `Voy a ser tu agente personal${a.label ? ` (${esc(a.label.toLowerCase())})` : ''}. Cuéntame un poco de ti para ayudarte mejor: con tres respuestas ya podemos empezar.`}</p></div>`;
 }
 function selectSetupAgent(key) {
   document.querySelectorAll('.profileCard').forEach(b => { const on = b.dataset.p === key; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); });

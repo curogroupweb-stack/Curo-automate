@@ -531,3 +531,11 @@ img.agVid.profilePic{width:100%;max-width:120px;height:auto}
 #que-hace{background:#eaf5fa;box-shadow:0 0 0 100vmax #eaf5fa;clip-path:inset(0 -100vmax)}
 .iconTitle>span{text-wrap:balance}
 @media(max-width:560px){.iconTitle{gap:11px;align-items:flex-start}.iconTitle>span{font-size:28px;line-height:1.15}.titleIcon{width:38px;height:38px;border-radius:12px;margin-top:-1px}.titleIcon svg{width:20px;height:20px}}
+
+/* Agente en formato persona durante la bienvenida (misma elección que en la presentación). */
+.agFace.pickedPersona{border-radius:50%!important;overflow:hidden;background:#e6f3f9!important;box-shadow:0 10px 26px rgba(13,20,38,.14)}
+.agFace.pickedPersona.wBig{width:min(240px,58vw);height:min(240px,58vw);margin:0 auto}
+.agFace.pickedPersona.agAvatar.big{width:120px;height:120px;margin:0}
+.agFace.pickedPersona.profilePic{width:96px;height:96px;margin:0 auto}
+.agFace.pickedPersona.agWelcomePic,.agFace.pickedPersona.agPickPic{width:120px;height:120px}
+@media(max-width:560px){.agFace.pickedPersona.agAvatar.big{width:84px;height:84px}}
