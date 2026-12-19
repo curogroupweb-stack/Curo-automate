@@ -991,9 +991,9 @@ const PERSONAS = []; // (formato anterior, ya no se usa)
 // Al sumar los vídeos de otra persona basta con añadir aquí sus poses. Si falta una pose del chat se usa «pensando»; si falta el saludo o no hay ninguna, el retrato fijo.
 const PERSONA_VIDEOS = {
   docente: ['saluda', 'celebra', 'ups', 'duerme'], autonomo: ['saluda', 'celebra', 'ups'],
-  estudiante: ['saluda'], community: ['saluda', 'ups', 'duerme'], creador: ['saluda', 'ups'],
+  estudiante: ['saluda'], community: ['saluda', 'ups', 'duerme'], creador: ['saluda', 'celebra', 'ups'],
   profesional: ['saluda', 'ups', 'duerme'], descubridor: ['saluda', 'celebra', 'ups', 'duerme'],
-  pyme: ['saluda', 'celebra', 'ups', 'duerme'], emprendedor: ['saluda', 'ups', 'duerme']
+  pyme: ['saluda', 'celebra', 'ups', 'duerme'], emprendedor: ['saluda', 'celebra', 'ups', 'duerme']
 };
 // Con «reducir movimiento» activado en el dispositivo se muestra siempre el retrato fijo.
 const reduceMotion = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
