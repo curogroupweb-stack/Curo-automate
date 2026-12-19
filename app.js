@@ -855,7 +855,7 @@ function agentLandingPersonaMedia(key, compact, name) {
   const file = `img/agentes/personas/${key}-saluda`;
   return compact
     ? `<img class="agPicPersona" src="${file}-mini.webp?v=1" alt="${label}" loading="lazy" decoding="async">`
-    : `<video class="agPicPersona" data-agent-greeting="${key}" src="${file}.mp4?v=1" poster="${personaImg(key)}" autoplay muted loop playsinline webkit-playsinline preload="metadata" aria-label="${label}"></video>`;
+    : `<img class="agPicPersona" src="${file}.webp?v=1" alt="${label}" loading="lazy" decoding="async">`;
 }
 function agentsLanding() {
   currentPage = null;
@@ -1003,11 +1003,12 @@ const personaVid = (k, pose) => {
   const l = PERSONA_VIDEOS[k] || [], p = l.includes(pose) ? pose : pose !== 'saluda' && l.includes('ups') ? 'ups' : null;
   return p ? `img/agentes/personas/${k}-${p}` : null;
 };
-// Grande (cabecera, presentación): vídeo MP4. Pequeño (chat, tarjetas): animación ligera WebP.
+// Grande (cabecera, presentación): animación WebP de 280 px. Pequeño (chat, tarjetas): animación ligera WebP.
+// Se usan imágenes animadas, como en los animalitos, porque muchos móviles no reproducen vídeos solos (ahorro de batería).
 function personaMedia(k, pose, big, cls) {
   const v = personaVid(k, pose || 'ups'), c = cls ? ` class="${cls}"` : '';
   if (!v) return `<img${c} src="${personaImg(k)}" alt="">`;
-  return big ? `<video${c} src="${v}.mp4?v=1" poster="${personaImg(k)}" autoplay muted loop playsinline preload="auto"></video>` : `<img${c} src="${v}-mini.webp?v=1" alt="">`;
+  return `<img${c} src="${v}${big ? '' : '-mini'}.webp?v=1" alt="">`;
 }
 // Cambia el vídeo de una cara «persona» cuando cambia la pose (como el animalito).
 function personaSwap(face, pose) {
