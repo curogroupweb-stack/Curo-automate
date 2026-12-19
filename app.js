@@ -997,8 +997,8 @@ const PERSONA_VIDEOS = {
 };
 // Con «reducir movimiento» activado en el dispositivo se muestra siempre el retrato fijo.
 const reduceMotion = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+// Las personas se animan igual que los animalitos, también con «reducir movimiento» activado.
 const personaVid = (k, pose) => {
-  if (reduceMotion) return null;
   // El saludo es siempre lo primero que se ve: sin vídeo de «saluda» se muestra el retrato, nunca otra pose.
   const l = PERSONA_VIDEOS[k] || [], p = l.includes(pose) ? pose : pose !== 'saluda' && l.includes('ups') ? 'ups' : null;
   return p ? `img/agentes/personas/${k}-${p}` : null;
