@@ -163,7 +163,7 @@ a.brandLink{text-decoration:none;color:inherit}.topnav a.backCuro{display:inline
 .agAdd{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}.agAdd input{flex:1;min-width:140px}
 @media(max-width:850px){.shell{grid-template-columns:minmax(0,1fr)}.side{min-width:0}.sideFoot{flex-wrap:wrap;justify-content:flex-start;word-break:normal}.sideFoot small{flex-basis:100%;overflow-wrap:anywhere}.agForm{flex-direction:column;align-items:stretch}}
 
-/* Presentación de los 8 agentes AIA */
+/* Presentación de los 8 agentes IA */
 .agLanding{background:#fbf7f1}
 .agHero{text-align:center;padding:64px 6vw 48px;background:radial-gradient(circle at 50% 0,#fde9cf,transparent 60%)}
 .agHero h1{font-size:clamp(32px,5vw,58px);line-height:1.05;max-width:900px;margin:14px auto}
@@ -292,7 +292,7 @@ video.agWelcomePic{width:150px;height:150px;border-radius:24px;flex:none}
 video.profilePic{width:100%;max-width:120px;height:auto}
 video.wBig{height:auto}
 .agBotRow video.agAvatar{width:48px;height:48px;flex:none}
-/* Apariencia del agente: persona (retrato IA) o sencillo (logo AIA) */
+/* Apariencia del agente: persona (retrato IA) o sencillo (logo IA) */
 .agFace{position:relative;display:inline-grid;place-items:center;width:48px;height:48px;border-radius:50%;flex:none;transition:filter .4s}
 .agFace img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
 .agFace.simple{background:linear-gradient(135deg,#1e2a5a,#2563eb 55%,#1ab3d4)}

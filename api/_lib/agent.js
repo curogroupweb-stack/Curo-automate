@@ -142,7 +142,7 @@ function systemPrompt(st, name, allowedTools = []) {
     ? `\nHERRAMIENTAS DISPONIBLES: ${allowedTools.join(', ')}. Úsalas cuando de verdad ayuden a resolver lo que te pide (buscar algo real en internet, leer o enviar un correo suyo); si puedes responder bien con lo que ya sabes o con el texto que te dio, no las uses. Un correo a otra persona (no a él mismo) queda guardado para que lo apruebe antes de enviarse: díselo.`
     : `\nTODAVÍA NO TIENES HERRAMIENTAS CONECTADAS (por ejemplo, no tiene Gmail conectado). Si te pide algo que las necesite, explícale amablemente qué falta conectar; mientras tanto ayúdale igual con lo que puedas resolver solo pensando (traducir, resumir, redactar, explicar, dar ideas) usando el texto que te dé.`;
   const expertiseNote = (p.expertise || []).length ? `\nLO QUE SABES HACER EN TU RUBRO (${p.label}):\n${p.expertise.map(x => `- ${x}`).join('\n')}\n` : '';
-  return `Te llamas ${p.name}, un agente AIA de CURO Group, y eres el agente IA personal de ${name || 'esta persona'}. Su perfil es: ${p.label} (te centras en ${p.focus}).
+  return `Te llamas ${p.name}, de CURO Group, y eres el agente IA personal de ${name || 'esta persona'}. Su perfil es: ${p.label} (te centras en ${p.focus}).
 ${p.rule ? `REGLA DE TU PERFIL: ${p.rule}\n` : ''}${st.settings.about ? `Lo que te contó de sí: ${st.settings.about}\n` : ''}${st.settings.goals ? `Sus objetivos: ${st.settings.goals}\n` : ''}${st.settings.tone ? `Tono que prefiere: ${st.settings.tone}\n` : ''}Fecha y hora actual (Madrid): ${madridNow()}.
 ${expertiseNote}
 TU MEMORIA DE ESTA PERSONA (úsala; no le hagas repetir lo que ya sabes):
@@ -286,7 +286,7 @@ async function saveSettings(userId, b) {
     brief_next_at: brief ? nextRun({ frequency: 'daily', time }).toISOString() : null,
     updated_at: new Date().toISOString()
   };
-  // Apariencia: animal (personaje animado), persona-N (retrato IA) o sencillo (logo AIA).
+  // Apariencia: animal (personaje animado), persona-N (retrato IA) o sencillo (logo IA).
   if (b.look !== undefined) row.look = /^(animal|sencillo|persona(-[1-9])?)$/.test(String(b.look)) ? String(b.look) : 'animal';
   await db.upsert('agent_settings', row, 'user_id');
   return row;
@@ -347,7 +347,7 @@ async function buildBrief(userId, name) {
   } else {
     body = `Buenos días${name ? `, ${name}` : ''}.\n\nTodavía no tengo pendientes ni citas tuyas. Cuéntame en qué estás trabajando y lo iré organizando por ti.`;
   }
-  return body + `\n\n${p.name}, tu agente AIA de CURO` + '\n\nAbre tu agente: https://automate.curogroup.net/?ir=agente';
+  return body + `\n\n${p.name}, tu agente IA de CURO` + '\n\nAbre tu agente: https://automate.curogroup.net/?ir=agente';
 }
 
 async function sendBrief(userId) {

@@ -817,7 +817,7 @@ async function delKnowledge(id, btn) {
   try { await api('knowledge?id=' + id, { method: 'DELETE' }); knowledgePage(); } catch (e) { done(); info('No se pudo eliminar', e.message); }
 }
 
-// ---------- Los 9 agentes AIA (presentación pública) ----------
+// ---------- Los 9 agentes IA (presentación pública) ----------
 const AGENTS = [
   { key: 'docente', name: 'Bruno', animal: 'el osito', label: 'Docente o formador/a', vibe: 'Paciente y ordenado', help: 'Te acompaña con las clases, la planificación, las evaluaciones y la comunicación con familias.', ex: ['Te recuerda entregas, reuniones y evaluaciones', 'Organiza tus clases de la semana'] },
   { key: 'autonomo', name: 'Teo', animal: 'el castor', label: 'Autónomo/a', vibe: 'Trabajador y organizado', help: 'Lleva tus proyectos de clientes, entregas, presupuestos y facturas para que nada se te escape.', ex: ['Te avisa de facturas y entregas pendientes', 'Ordena los proyectos de cada cliente'] },
@@ -863,7 +863,7 @@ function agentsLanding() {
   A.innerHTML = `<header class="top"><a class="brand brandLink" href="https://curogroup.net/" title="Volver a CURO Group"><span class="grad">CURO</span> Automate</a><div class="topnav"><a class="backCuro" href="https://curogroup.net/">← CURO Group</a>${session ? `<button class="btn ghost" onclick="go('Inicio')">Volver a Automate</button>` : `<button class="btn ghost" onclick="home()">Otras formas</button>`}</div></header>
   <main class="agLanding">
     <section class="agHero">
-      <span class="pill">TU AGENTE IA PERSONAL · AGENTES AIA</span>
+      <span class="pill">TU AGENTE IA PERSONAL</span>
       <h1>Un compañero que te conoce y <span class="grad">no empieza de cero</span> cada vez</h1>
       <p>Busca tu perfil: cada uno tiene su agente. Recordará lo que le cuentes, llevará tus pendientes, proyectos y agenda, y cada mañana te dirá qué tienes por delante.</p>
       ${PERSONA_KEYS.length ? `<div class="agLookSwitch" role="group" aria-label="Cómo ver a los agentes"><button type="button" class="sel" onclick="agentsLook('animal',this)">🐾 Animalitos</button><button type="button" onclick="agentsLook('persona',this)">👤 Personas</button></div>` : ''}
@@ -871,10 +871,10 @@ function agentsLanding() {
       <a class="btn primary" href="#elige">Buscar mi perfil</a>
     </section>
     <section class="section" id="elige">
-      <div class="sectionIntro"><span class="eyebrow">LOS 9 AGENTES AIA</span><h2>¿A qué te dedicas?</h2><p class="muted">Busca tu perfil y conoce al agente que te va a acompañar. Cada uno conoce el trabajo de su perfil y te habla y te propone cosas pensadas para ti.</p></div>
+      <div class="sectionIntro"><span class="eyebrow">LOS 9 AGENTES IA</span><h2>¿A qué te dedicas?</h2><p class="muted">Busca tu perfil y conoce al agente que te va a acompañar. Cada uno conoce el trabajo de su perfil y te habla y te propone cosas pensadas para ti.</p></div>
       <div class="agCards">${AGENTS.map(a => `
         <article class="agCard" id="agente-${a.key}">
-          <div class="agCardPic"><span class="agPicAnimal">${agentPic(a.key, 'saluda', '', `${esc(a.name)}, ${esc(a.animal || 'agente AIA')}`, 'loading="lazy"')}</span>${hasPersona(a.key) ? agentLandingPersonaMedia(a.key, false, a.name) : ''}</div>
+          <div class="agCardPic"><span class="agPicAnimal">${agentPic(a.key, 'saluda', '', `${esc(a.name)}, ${esc(a.animal || 'agente IA')}`, 'loading="lazy"')}</span>${hasPersona(a.key) ? agentLandingPersonaMedia(a.key, false, a.name) : ''}</div>
           <div class="agCardBody">
             <span class="agCardFor">${esc(a.label)}</span>
             <h3>${esc(a.name)} <small>${esc(a.vibe)}</small></h3>
@@ -979,7 +979,7 @@ function agentPic(k, pose, cls, alt, extra) {
   if (v) return `<img class="${cls || ''} agVid" src="${v}.webp?v=3" alt="${alt || ''}" ${extra || ''}>`;
   return `<img class="${cls || ''}" src="${poster}" alt="${alt || ''}" ${extra || ''}>`;
 }
-// ---------- Apariencia del agente: animalito, persona (retrato hecho con IA) o sencillo (logo AIA) ----------
+// ---------- Apariencia del agente: animalito, persona (retrato hecho con IA) o sencillo (logo IA) ----------
 // Retratos disponibles: al añadir una cara nueva basta con sumarla aquí.
 // Versión «persona»: un retrato realista por perfil (mismo nombre y mismos colores de ropa que su animalito).
 // Al sumar un retrato nuevo basta con añadir aquí la clave de su perfil.
@@ -1028,8 +1028,8 @@ function myLook() {
 // Cara del agente cuando no es el animalito. La pose (saluda, ups, celebra, duerme) se muestra con efectos suaves.
 function lookFace(pose, big) {
   const l = myLook(), k = agentState?.settings?.profile || 'descubridor', p = l === 'persona';
-  const inner = p ? personaMedia(k, pose, big) : '<span class="aiaLogo">AIA</span>';
-  return `<span class="agFace ${big ? 'big' : ''} ${p ? 'persona' : 'simple'} ${p && personaVid(k, pose || 'ups') ? 'hasVid' : ''}" data-pose="${pose || 'ups'}">${inner}${big ? '<small class="aiaTag">AIA</small>' : ''}</span>`;
+  const inner = p ? personaMedia(k, pose, big) : '<span class="aiaLogo">IA</span>';
+  return `<span class="agFace ${big ? 'big' : ''} ${p ? 'persona' : 'simple'} ${p && personaVid(k, pose || 'ups') ? 'hasVid' : ''}" data-pose="${pose || 'ups'}">${inner}${big ? '<small class="aiaTag">IA</small>' : ''}</span>`;
 }
 function pickLook(b) {
   document.querySelectorAll('#agLookGrid .lookCard').forEach(x => x.classList.toggle('sel', x === b)); b.blur();
@@ -1237,7 +1237,7 @@ function agentSetup(edit = false) {
   const lookCards = `<button type="button" class="lookCard ${lookNow === 'animal' ? 'sel' : ''}" data-look="animal" onclick="pickLook(this)"><span class="lookPic">${agentPic(chosen?.key || 'descubridor', 'saluda', '', '')}</span><b>Animalito</b><small>Tu personaje con movimiento</small></button>`
     + (hasPersona(chosen?.key || 'descubridor') ? `<button type="button" class="lookCard ${String(lookNow).startsWith('persona') ? 'sel' : ''}" data-look="persona" onclick="pickLook(this)"><span class="lookPic">${personaMedia(chosen?.key || 'descubridor', 'saluda', false, 'lookFaceImg').replace('<img', '<img id="agLookPersona"')}</span><b>Persona</b><small>${personaVid(chosen?.key || 'descubridor', 'saluda') ? 'Persona real con movimiento' : 'Retrato realista'}</small></button>`
       : `<button type="button" class="lookCard soon" disabled><span class="lookPic"><span class="agFace simple"><span class="aiaLogo">👤</span></span></span><b>Persona</b><small>Muy pronto</small></button>`)
-    + `<button type="button" class="lookCard ${lookNow === 'sencillo' ? 'sel' : ''}" data-look="sencillo" onclick="pickLook(this)"><span class="lookPic"><span class="agFace simple"><span class="aiaLogo">AIA</span></span></span><b>Sencillo</b><small>Solo el logo AIA</small></button>`;
+    + `<button type="button" class="lookCard ${lookNow === 'sencillo' ? 'sel' : ''}" data-look="sencillo" onclick="pickLook(this)"><span class="lookPic"><span class="agFace simple"><span class="aiaLogo">IA</span></span></span><b>Sencillo</b><small>Solo el logo IA</small></button>`;
   const grid = `<div class="profileGrid">${AGENTS.map(a => `<button type="button" class="profileCard ${s.profile === a.key ? 'sel' : ''}" data-p="${a.key}" aria-pressed="${s.profile === a.key}" onclick="selectSetupAgent('${a.key}')">${agentPic(a.key, 'saluda', 'profilePic', '')}<b>${esc(a.name)}</b><small class="profileFor">${esc(a.label)}</small><small>${esc(a.help)}</small></button>`).join('')}</div>`;
   shell('Mi agente', `<div class="card agentSetup">
     <div class="agWelcome" id="agWelcome">${setupWelcome(chosen, first, edit)}</div>
@@ -1410,7 +1410,7 @@ function renderAgent() {
   const heroPose = hello ? agentPose(s.profile, 'saluda') : agentRest(s.profile);
   clearTimeout(agentHeroTimer); clearTimeout(agentIdleTimer);
   shell('Mi agente', `
-    <div class="agHead card"><div class="agWho"><span class="agHeroWrap" id="agFaceWrap">${myLook() === 'animal' ? `<img class="agAvatar big" id="agHeroPic" src="${heroPose}" alt=""><video class="agAvatar big agVid" id="agHeroVid" muted loop playsinline hidden></video>` : lookFace(hello ? 'saluda' : 'ups', true)}</span><div><b>${esc(agentByKey(s.profile).name)} · tu agente AIA</b><small class="muted">${esc(prof.label || '')}</small><small class="muted">${s.brief_enabled ? `Resumen cada día a las ${esc(String(s.brief_time || '08:00').slice(0, 5))}` : 'Resumen diario desactivado'}</small></div></div>
+    <div class="agHead card"><div class="agWho"><span class="agHeroWrap" id="agFaceWrap">${myLook() === 'animal' ? `<img class="agAvatar big" id="agHeroPic" src="${heroPose}" alt=""><video class="agAvatar big agVid" id="agHeroVid" muted loop playsinline hidden></video>` : lookFace(hello ? 'saluda' : 'ups', true)}</span><div><b>${esc(agentByKey(s.profile).name)} · tu agente IA</b><small class="muted">${esc(prof.label || '')}</small><small class="muted">${s.brief_enabled ? `Resumen cada día a las ${esc(String(s.brief_time || '08:00').slice(0, 5))}` : 'Resumen diario desactivado'}</small></div></div>
       <div class="actions"><button class="btn ghost smallBtn" onclick="go('Inicio')">← Volver al inicio</button>${voiceToggleHtml()}<button class="btn ghost smallBtn" id="agBriefNow">Enviarme el resumen ahora</button><button class="btn ghost smallBtn" onclick="agentSetup(true)">Ajustes</button></div></div>
     <div class="agGrid">
       <div class="card agChat">
